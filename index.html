@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My 168 hours</title>
+<meta name="description" content="A weekly time planner that splits the 168 hours in a week into sleep, work, kids and hours left for you. Switch between no kids and parent, choose who covers each morning and evening, then tap free hours to fill them with gym, family, friends and goals. Add chosen blocks to a calendar and invite others, or finish the week as a one-page A4 PDF to print. On phones it works as five tabs. Looks like a ballpoint notebook week grid. Also a time budget, week planner or parenting roster.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="168 hours"><meta property="og:title" content="My 168 hours"><meta property="og:description" content="See where your week goes, and plan the hours that are yours."><meta property="og:type" content="website"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#fbf6dc" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#12163a" media="(prefers-color-scheme:dark)">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6dc,#12163a);--ink:light-dark(#1c2680,#e9ebff);--line:light-dark(#aab0d8,#444c8f);--cell:light-dark(#fffdf2,#1b2150);--pen:light-dark(#3a48b8,#7f8cf0);--kid:#ff7a6b;--hi:#ffe14d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:22px max(16px,calc(50vw - 520px),env(safe-area-inset-right,0px)) 22px max(16px,calc(50vw - 520px),env(safe-area-inset-left,0px))}
+h1,h2,b,button,.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;font-weight:700}
+p{margin:0 0 14px;max-width:65ch}
+button{font-size:17px;font-weight:600;color:inherit;background:var(--cell);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--kid);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+.scrib{background:repeating-linear-gradient(115deg,transparent 0 5px,var(--pen) 5px 6.5px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input{font:16px Barlow,system-ui,sans-serif;color:inherit;background:var(--cell);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+input:focus-visible{outline:3px solid var(--kid);outline-offset:1px}
+#tabs{display:none}
+@media(max-width:720px){
+ body{padding:env(safe-area-inset-top,0px) 0 calc(62px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+ header[data-v],section[data-v]{display:none}
+ body[data-tab=week] [data-v=week],body[data-tab=kids] [data-v=kids],body[data-tab=plan] [data-v=plan],body[data-tab=info] [data-v=info],body[data-tab=cal] [data-v=cal],body[data-tab=print] [data-v=print]{display:block}
+ #tabs{display:flex;position:fixed;inset:auto 0 0;z-index:5;background:var(--ink);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))}
+ #tabs button{flex:1 1 auto;padding:0;min-height:54px;border:0;background:none;color:var(--bg);font-size:17px}
+ @media(max-width:370px){#tabs button{font-size:15px}}
+ #tabs [aria-current=true]{background:var(--hi);color:#1c2680}
+ #ab{flex-wrap:nowrap;overflow-x:auto;position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);margin-inline:-16px;padding:8px 16px;scrollbar-width:none}
+ #ab button{flex:none}
+ body #g button,body #g .w,body #g .k{min-height:44px}
+ .sheet{overflow-x:auto}.sheet svg{width:760px!important}
+}
+</style></head><body data-tab="week">
+
+<style>
+.mode{display:grid;grid-template-columns:1fr 1fr;margin:16px 0;max-width:420px;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.mode button{border:0;border-radius:0;background:none;font-size:20px}
+.mode [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bars{display:grid;gap:12px;margin-top:14px}
+.bars b{font-size:18px;font-weight:600}
+.bar{display:flex;height:46px;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-top:3px}
+.bar>div{border-right:1.5px solid var(--ink);display:grid;place-content:center;text-align:center;font:600 15px/1.05 "Barlow Condensed",sans-serif;overflow:hidden;transition:width .25s}
+.bar>div:last-child{border:0}.bar span{background:var(--bg);padding:0 4px;border-radius:3px}
+.bar .kid{background:var(--kid);color:#1a1440}.bar .you{background:var(--hi);color:#1c2680}
+.bar .kid span,.bar .you span{background:none}
+#say{font-size:18px;margin:0}
+</style>
+<header data-v="week">
+<h1><span id="big">32</span> hours are yours</h1>
+<div class="mode" role="group" aria-label="Household"><button id="m0">No kids</button><button id="m1">Parent</button></div>
+<p id="say" aria-live="polite"></p>
+<div class="bars" id="bars"></div>
+</header>
+
+<style>
+#kids{background:light-dark(#ffd9d2,#4a2243)}
+.brush button{display:flex;align-items:center;gap:8px}
+.brush [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.brush i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--ink);flex:none}
+.brush small{font:500 15px Barlow,sans-serif;opacity:.8}
+.cov{display:grid;grid-template-columns:58px repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 10px;text-align:center}
+.cov button{padding:0;font-size:15px;line-height:1;min-height:48px}
+.cov b{font-size:16px}
+.me{background:var(--kid)!important;color:#1a1440!important}.tog{background:#ffb84d!important;color:#1a1440!important}
+.oth{background:#a9b6ff!important;color:#1a1440!important}.sup{background:#fff!important;color:#1a1440!important}
+.note{font-size:15px;margin:0}
+</style>
+<section id="kids" data-v="kids">
+<h2>Who has the kids?</h2>
+<p>Pick who, then tap a day. Tap a time on the left to set the whole week.</p>
+<div class="row brush" id="cb"></div>
+<div class="cov" id="cov"></div>
+<p class="note">Hours you hand over come back to you, or to work if they fall in work time. Weekend hours between the two blocks still count as yours, though with kids at home they may not feel that way.</p>
+</section>
+
+<style>
+#g{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:3px;margin:16px 0}
+#g>b{text-align:center;font-size:17px}
+#g button{padding:0;min-height:40px;font-size:15px;border-radius:5px;overflow:hidden;line-height:1}
+#g .h{border:0;background:none;font-size:15px;text-align:right;padding-right:4px}
+#g .w,#g .k{border-radius:5px;min-height:40px;display:grid;place-content:center;font:600 15px "Barlow Condensed",sans-serif}
+#g .w{border:1.5px solid var(--line)}
+#g .lunch{border-style:dashed;border-color:var(--pen)}
+#g .back{box-shadow:inset 0 0 0 2px var(--kid)}
+#g .p{color:#141a4a;border-color:transparent}
+.sleep{grid-column:1/-1;background:var(--ink);color:var(--bg);border-radius:5px;padding:7px 12px;font:600 17px "Barlow Condensed",sans-serif}
+#left{font-size:18px;font-weight:600;margin:14px 0 0}
+</style>
+<section data-v="plan">
+<h2>Plan your hours</h2>
+<p>Pick an activity and tap a free hour. Tap it again to clear. Tap a time to fill that hour across the week.</p>
+<div class="row brush" id="ab"></div>
+<p id="left" aria-live="polite"></p>
+<div id="g"></div>
+<div class="row"><button id="undo">Undo</button><button id="clear">Clear plan</button><button id="copy">Copy as text</button></div>
+<form id="of" style="margin-top:16px"><label for="own">Add your own activity</label><div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="own" maxlength="18" autocomplete="off" placeholder="Swimming, study, date night"><button style="flex:none">Add</button></div></form>
+<p id="ox" class="note" style="margin-top:8px" hidden><button id="rm"></button></p>
+<p class="note" style="margin-top:12px">Scribble is work. Dashed 12pm cells are lunch, inside work hours but good for fitness or networking. It opens with a sample plan.</p>
+</section>
+
+<style>
+#lev{background:light-dark(#e3e6fb,#1c2358)}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 32px;margin:14px 0}
+.st div{display:grid;grid-template-columns:1fr 46px 62px 46px;align-items:center;gap:4px;padding:5px 0}
+.st output{text-align:center;font-weight:600}
+.st button{font-size:24px;padding:0}
+.days button{width:44px;padding:0}.days [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section id="lev" data-v="week">
+<h2>Find more time</h2>
+<p id="lt"></p>
+<div class="st" id="st"></div>
+<p style="margin-bottom:6px">Work days</p>
+<div class="row days" id="wd"></div>
+<p class="note" style="margin-top:16px"><button id="reset">Reset times and kids</button></p>
+</section>
+
+<style>
+#info{background:light-dark(#fff3b0,#2a2a5c)}
+#info label{display:block;max-width:420px;margin-bottom:14px}
+#info input{display:block;margin-top:4px}
+#pic{display:block;width:100%;max-width:540px;height:auto;border-radius:10px;margin:0 0 14px;border:1.5px solid var(--line)}
+#png{background:var(--ink);color:var(--bg);font-size:18px;min-height:48px}
+</style>
+<section id="info" data-v="info">
+<h2>Your week in one picture</h2>
+<p>Every task in hours and as a share of the week, plus the open time between them.</p>
+<label>Your name (optional)<input id="nm" maxlength="16" autocomplete="off" autocapitalize="words"></label>
+<canvas id="pic" role="img"></canvas>
+<button id="png">Save image</button>
+<p id="im" class="note" role="status" style="margin-top:10px"></p>
+<p class="note" style="margin-top:10px">Shares are of all 168 hours. An activity in your lunch break counts as that activity, not as work.</p>
+</section>
+
+<style>
+#cals{background:light-dark(#fff,#12163a)}
+#cal{border-top:1.5px solid var(--line);margin:14px 0}
+.ev{border-bottom:1.5px solid var(--line);padding:8px 0}
+.ev>button{width:100%;display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:4px 0}
+.ev i{width:26px;height:26px;border-radius:6px;border:2px solid var(--ink);display:grid;place-content:center;font:700 18px/1 Barlow,sans-serif}
+.ev b{font-size:20px;display:block;line-height:1.2}.ev small{font:500 16px Barlow,sans-serif}
+.ev>div{padding:4px 0 8px 38px;display:grid;gap:8px}
+.ev a{display:grid;place-content:center;min-height:46px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;text-align:center;padding:0 10px}
+.ev a:focus-visible{outline:3px solid var(--kid)}
+#cals .rep{margin:0 0 12px}
+#ics{background:var(--hi);color:#1c2680;border-color:transparent}
+</style>
+<section id="cals" data-v="cal">
+<h2>Add to your calendar</h2>
+<p>Tick the blocks that matter. Add emails to invite your partner, a sitter or a friend.</p>
+<div class="mode rep" role="group" aria-label="How often"><button id="r0">Just this week</button><button id="r1">Every week</button></div>
+<p class="note" id="cw"></p>
+<div id="cal"></div>
+<div class="row"><button id="ics"></button><button id="all">Tick all</button></div>
+<p id="cm" class="note" role="status" style="margin-top:10px"></p>
+<p class="note" style="margin-top:10px">Google Calendar opens with the time and guests filled in, and sends invites when you save there. The calendar file suits Apple and Outlook but doesn't carry guests, so add them after importing. Later changes to your plan won't update events already in your calendar.</p>
+</section>
+
+<style>
+#fin{background:var(--ink);color:var(--bg)}
+#fin button,#fin input{color:var(--ink);background:var(--cell);border:0;font-size:18px;min-height:48px}
+#fin .go{background:var(--hi);color:#1c2680}
+#fin input{font-family:inherit;font-size:16px;border-radius:8px;padding:0 12px;display:block;margin-top:4px}
+#fin label{display:block;margin-bottom:14px}
+#sheet svg{display:block;width:100%;height:auto;background:#fff;border-radius:4px;margin:16px 0}
+</style>
+<section id="fin" data-v="print">
+<h2>Print your week</h2>
+<p id="ft"></p>
+<label>Week starting<input type="date" id="wk"></label>
+<div class="row"><button class="go" id="finish">Finish my week</button><button class="go" id="pdf" hidden>Save A4 PDF</button><button id="edit" hidden>Keep editing</button></div>
+<p id="pm" class="note" role="status" style="margin-top:10px"></p>
+<div id="sheet" class="sheet"></div>
+</section>
+
+<nav id="tabs" aria-label="Steps"><button data-t="week">Week</button><button data-t="kids">Kids</button><button data-t="plan">Plan</button><button data-t="info">Stats</button><button data-t="cal">Calendar</button><button data-t="print">Print</button></nav>
+<script async src="jspdf.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],KEY='week168';
+const C=[['me','Me solo','Me'],['tog','Together','Both'],['oth','Other parent','Other'],['sup','Support','Help']];
+const A=[['gym','Gym / PT','Gym','#ffe14d'],['goal','Daily goals','Goals','#ffb84d'],['fin','Financial goals','Fin','#9be3b0'],['qt','Quality time','QT','#ffb3d1'],['fam','Family','Fam','#d6b48c'],['fri','Friendship','Mates','#a9b6ff'],['net','Network','Net','#8fe0ee'],['me','Personal','Me','#dcc3ff']];
+const acts=()=>A.concat((S.own||[]).map(o=>[o.id,o.n,o.n.split(' ')[0].slice(0,6),o.c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const OC=['#c9e265','#ffd0a1','#9fd0ff','#e7b7ff','#b8ead9','#f5c2c2'];
+const T={wake:6,bed:21,ws:8,we:18,a0:7,a1:8,p0:17,p1:20};
+const base=()=>({t:{...T},days:[1,1,1,1,1,0,0],am:Array(7).fill('me'),pm:Array(7).fill('me')});
+const sample=()=>{const p={},put=(k,s)=>s.split(' ').forEach(x=>p[x]=k);
+ put('gym','0-6 2-6 4-6 5-8 1-12');put('goal','1-6 3-6');put('fin','6-9');put('net','3-12');put('qt','0-20 2-20 5-20 6-20 5-16');put('fri','4-20 5-13 5-14');put('fam','6-11 6-12 6-13 6-14');return p};
+const fresh=()=>({mode:1,cb:'sup',ab:'gym',plan:sample(),own:[],tab:'week',rep:1,cal:{},inv:{},...base()});
+let S,hist=[];
+const fmt=h=>{h%=24;return(h%12||12)+(h<12?'am':'pm')};
+const win=h=>{const t=S.t;return h>=t.a0&&h<t.a1?'am':h>=t.p0&&h<t.p1?'pm':''};
+const kind=(d,h,m=S.mode)=>{const w=m&&win(h);if(w&&/me|tog/.test(S[w][d]))return'kid';
+ return S.days[d]&&h>=S.t.ws&&h<S.t.we?(h===12?'lunch':'work'):'free'};
+const hours=()=>Array.from({length:S.t.bed-S.t.wake},(_,i)=>S.t.wake+i);
+const tally=m=>{const r={sleep:7*(24-S.t.bed+S.t.wake),work:0,kid:0,free:0};
+ for(const h of hours())for(let d=0;d<7;d++){const k=kind(d,h,m);r[k==='lunch'?'work':k]++}return r};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const monday=v=>{const d=v?new Date(v+'T12:00'):new Date();d.setDate(d.getDate()+(v?-((d.getDay()+6)%7):(8-d.getDay())%7));return ymd(d)};
+const day=i=>{const d=new Date(S.wk+'T12:00');d.setDate(d.getDate()+i);return d};
+const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const dm=d=>d.getDate()+' '+MON[d.getMonth()];
+const LONG=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+// Draws the A4 landscape sheet (mm) through p.rect / p.text / p.line, so the preview and the PDF match.
+function sheet(p){
+ const H=hours(),r=tally(S.mode),ink='#1c2680',L=10,X=24,W=(287-X)/7,Y=36,RH=Math.min(9,128/H.length),n={};
+ p.text('My week',L,17,24,1,'left',ink);p.text(dm(day(0))+' to '+dm(day(6))+' '+day(6).getFullYear(),L,24,12,0,'left',ink);
+ for(let d=0;d<7;d++){p.text(LONG[d],X+d*W+W/2,Y-6,11,1,'center',ink);p.text(dm(day(d)),X+d*W+W/2,Y-1.8,9,0,'center',ink)}
+ H.forEach((h,i)=>p.text(fmt(h),X-2,Y+i*RH+Math.min(RH*.6,5),9,0,'right',ink));
+ for(let d=0;d<7;d++){
+  const c=H.map(h=>{const k=kind(d,h),w=S.mode&&win(h),who=w?S[w][d]:'',a=(k==='free'||k==='lunch')&&acts().find(x=>x[0]===S.plan[d+'-'+h]);
+   if(a)n[a[0]]=(n[a[0]]||0)+1;
+   const cap=who&&k!=='kid'?'Kids: '+C.find(x=>x[0]===who)[1].toLowerCase():'';
+   if(k==='kid')return{t:who==='tog'?'Kids, together':'Kids',f:who==='tog'?'#ffb84d':'#ff9d8a',cap};
+   if(k==='work')return{t:'Work',f:'#e3e6fb',cap};
+   return a?{t:a[1],f:a[3],cap}:{t:k==='lunch'?'Lunch':'',f:'#ffffff',cap,open:1}});
+  for(let i=0;i<c.length;){let j=i+1;while(j<c.length&&!c[i].open&&c[j].t===c[i].t&&c[j].cap===c[i].cap)j++;
+   const x=X+d*W,y=Y+i*RH,h=(j-i)*RH;p.rect(x,y,W,h,c[i].f,'#8a92c8');
+   const mid=y+h/2;
+   if(c[i].t)p.text(c[i].t,x+W/2,c[i].cap?mid-.3:mid+1.3,10,1,'center','#141a4a');
+   if(c[i].cap)p.text(c[i].cap,x+W/2,c[i].t?mid+2.9:y+h-1.2,7.5,0,'center','#141a4a');
+   i=j}}
+ let y=Y+H.length*RH;
+ p.rect(X,y,W*7,6,ink,ink);p.text('Sleep '+fmt(S.t.bed)+' to '+fmt(S.t.wake),X+W*3.5,y+4.2,10,1,'center','#ffffff');
+ y+=10;p.text('Goals',X-2,y+4,9,1,'right',ink);
+ for(let d=0;d<7;d++)for(let i=0;i<2;i++){const x=X+d*W,yy=y+1+i*7;p.rect(x+1,yy,3.4,3.4,'#ffffff',ink);p.line(x+6,yy+3.4,x+W-2,yy+3.4,'#8a92c8')}
+ p.text(['Sleep '+r.sleep+'h','Work '+r.work+'h',...(S.mode?['Kids '+r.kid+'h']:[]),'Mine '+r.free+'h'].join('   '),287,17,12,1,'right',ink);
+ p.text(acts().filter(a=>n[a[0]]).map(a=>a[1]+' '+n[a[0]]+'h').join('   '),287,24,9,0,'right',ink);
+}
+const svgSheet=()=>{let o='';const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ sheet({rect:(x,y,w,h,f,s)=>o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" stroke-width=".25"/>`,
+ line:(a,b,c,d,s)=>o+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width=".25"/>`,
+ text:(t,x,y,z,b,al,f)=>o+=`<text x="${x}" y="${y}" font-size="${z*.3528}" font-weight="${b?700:400}" text-anchor="${{left:'start',center:'middle',right:'end'}[al]}" fill="${f}">${e(t)}</text>`});
+ return`<svg viewBox="0 0 297 210" font-family="Helvetica,Arial,sans-serif" role="img" aria-label="Preview of the printed week">${o}</svg>`};
+function pdf(){const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});d.setLineWidth(.25);d.setProperties({title:'My week'});
+ sheet({rect:(x,y,w,h,f,s)=>{d.setFillColor(f);d.setDrawColor(s);d.rect(x,y,w,h,'FD')},line:(a,b,c,e,s)=>{d.setDrawColor(s);d.line(a,b,c,e)},
+ text:(t,x,y,z,b,al,f)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(z);d.setTextColor(f);d.text(String(t),x,y,{align:al})}});
+ return d.output('blob')}
+async function put(name,data){data=await data;
+ // Phones: use the share sheet, because downloads are unreliable in home screen apps.
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){const f=new File([data],name,{type:data.type});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}}
+ const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function give(b,out,name,make,ok){
+ b.disabled=true;$(out).textContent='';
+ try{await put(name,make());$(out).textContent=ok}
+ catch(e){$(out).textContent=/unavailable|not_granted|capability/.test(e?.code)?'Saving files is not available in this view. Try another browser.':'The file was not saved. Tap the button to try again.'}
+ b.disabled=false}
+// Where all 168 hours go, and the open gaps between tasks.
+function stats(){
+ const n={sleep:7*(24-S.t.bed+S.t.wake),work:0,kid:0,open:0},H=hours(),cells=[],gaps=[];
+ for(let d=0;d<7;d++){let run=null;cells.push(H.map(h=>{const k=kind(d,h),a=(k==='free'||k==='lunch')&&acts().find(x=>x[0]===S.plan[d+'-'+h]);
+   const id=a?'a:'+a[0]:k==='lunch'?'work':k==='free'?'open':k;n[id]=(n[id]||0)+1;
+   if(id==='open'){if(run)run.z++;else gaps.push(run={d,a:h,z:h+1})}else run=null;
+   return{id,c:a?a[3]:{work:'#8b8fa3',kid:'#ff7a6b',open:'#ffffff'}[id]}}))}
+ const rows=[['Sleep',n.sleep,'#1c2680'],['Work',n.work,'#8b8fa3'],['Kids',n.kid,'#ff7a6b'],...acts().map(a=>[a[1],n['a:'+a[0]]||0,a[3]]).sort((x,y)=>y[1]-x[1]),['Open time',n.open,'#ffffff']].filter(x=>x[1]||x[0]==='Open time');
+ return{rows,cells,gaps,open:n.open,long:gaps.reduce((m,g)=>!m||g.z-g.a>m.z-m.a?g:m,null)}}
+const pc=n=>+(n/1.68).toFixed(1)+'%';
+function info(){
+ const q=stats(),c=$('pic'),x=c.getContext('2d'),ink='#1c2680',W=1080,L=70,R=W-70,RH=62,top=590;
+ c.width=W;c.height=top+q.rows.length*RH+120+7*64+150;
+ const tx=(t,a,b,z,w=600,al='left',f='Barlow Condensed',col=ink,max)=>{x.font=`${w} ${z}px "${f}","Arial Narrow",sans-serif`;x.textAlign=al;x.fillStyle=col;x.fillText(t,a,b,max)};
+ const box=(a,b,w,h,f,o)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,Math.min(8,w/2));else x.rect(a,b,w,h);x.fillStyle=f;x.fill();if(o){x.strokeStyle=ink;x.lineWidth=2.5;x.stroke()}};
+ x.fillStyle='#fbf6dc';x.fillRect(0,0,W,c.height);
+ const who=(S.name||'').trim();
+ tx(who?who+"\u2019s week":'My week',L,128,92,700,'left','Barlow Condensed',ink,W-140);
+ tx(dm(day(0))+' to '+dm(day(6))+' '+day(6).getFullYear(),L,178,36,500,'left','Barlow');
+ x.fillStyle='#ffe14d';x.fillRect(0,220,W,250);
+ tx(q.open+'h',L,402,190,700);const hw=x.measureText(q.open+'h').width;
+ tx(pc(q.open)+' of my week is open',L+hw+36,322,54,700,'left','Barlow Condensed',ink,R-L-hw-36);
+ const g=q.long;
+ tx(g?`${q.gaps.length} ${q.gaps.length===1?'gap':'gaps'} between tasks`:'Every hour has a job',L+hw+36,372,36,500,'left','Barlow',ink,R-L-hw-36);
+ if(g)tx(`Longest: ${D[g.d]} ${fmt(g.a)} to ${fmt(g.z)}, ${g.z-g.a}h`,L+hw+36,420,36,500,'left','Barlow',ink,R-L-hw-36);
+ tx('Where 168 hours go',L,548,50,700);
+ const bx=350,bw=430,mx=Math.max(...q.rows.map(v=>v[1]));
+ q.rows.forEach(([n,v,f],i)=>{const y=top+i*RH;tx(n,L,y+37,37,600,'left','Barlow Condensed',ink,bx-L-16);
+  if(v)box(bx,y+8,Math.max(8,bw*v/mx),36,f,1);tx(v+'h',885,y+38,38,700,'right');tx(pc(v),R,y+38,38,600,'right')});
+ let y=top+q.rows.length*RH+70;tx('Open time between tasks',L,y,50,700);
+ const H=hours(),sx=160,sw=720,cw=sw/H.length;y+=44;
+ H.forEach((h,i)=>{if(i%3===0)tx(fmt(h),sx+i*cw,y,28,500,'left','Barlow')});y+=14;
+ q.cells.forEach((row,d)=>{const yy=y+d*64;tx(D[d],L,yy+37,38);
+  for(let i=0;i<row.length;){let j=i+1;while(j<row.length&&row[j].id===row[i].id)j++;const op=row[i].id==='open';
+   box(sx+i*cw+2,yy+2,(j-i)*cw-4,46,row[i].c,op);if(op)tx(j-i+'h',sx+(i+j)*cw/2,yy+36,32,700,'center');i=j}
+  tx(row.filter(k=>k.id==='open').length+'h open',R,yy+37,34,600,'right')});
+ tx('White boxes are open hours. Colours match the list above.',L,y+7*64+38,30,500,'left','Barlow');
+ c.setAttribute('aria-label',`${q.open} hours open, ${pc(q.open)} of the week, in ${q.gaps.length} gaps. `+q.rows.map(v=>`${v[0]} ${v[1]} hours, ${pc(v[1])}`).join('. ')+'. Open by day: '+q.cells.map((r,d)=>D[d]+' '+r.filter(k=>k.id==='open').length+' hours').join(', '));
+}
+// One calendar item per activity and time slot, with every day it falls on.
+function items(){
+ const m={},H=hours();
+ for(let d=0;d<7;d++){let run;const cut=()=>{if(run){const k=[run.id,run.a,run.z].join('|');(m[k]=m[k]||{k,t:run.t,a:run.a,z:run.z,days:[]}).days.push(d)}run=null};
+  for(const track of[0,1]){for(const h of H){const k=kind(d,h),w=S.mode&&win(h);let id,t;
+    if(track){if(w){const v=S[w][d];id='k-'+v;t=v==='me'?'Kids':v==='tog'?'Kids, together':'Kids: '+C.find(c=>c[0]===v)[1].toLowerCase()}}
+    else if(k==='free'||k==='lunch'){const a=acts().find(x=>x[0]===S.plan[d+'-'+h]);if(a){id=a[0];t=a[1]}}
+    if(run&&run.id===id&&run.z===h)run.z++;else{cut();if(id)run={id,t,a:h,z:h+1}}}
+   cut()}}
+ return Object.values(m).sort((x,y)=>x.t.localeCompare(y.t)||x.a-y.a)}
+const p2=n=>String(n).padStart(2,'0');
+const stamp=(d,h)=>{const x=day(d+(h>=24?1:0));return x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate())+'T'+p2(h%24)+'0000'};
+const rule=v=>{const by=v.days.map(d=>['MO','TU','WE','TH','FR','SA','SU'][(d+(v.a>=24?1:0))%7]).join(',');return'FREQ=WEEKLY;'+(S.rep?'':'COUNT='+v.days.length+';')+'BYDAY='+by};
+const mails=k=>(S.inv[k]||'').split(/[\s,;]+/).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+const glink=v=>{const q=new URLSearchParams({action:'TEMPLATE',text:v.t,dates:stamp(v.days[0],v.a)+'/'+stamp(v.days[0],v.z),recur:'RRULE:'+rule(v)});
+ try{q.set('ctz',Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){}
+ const g=mails(v.k);if(g.length)q.set('add',g.join(','));return'https://calendar.google.com/calendar/render?'+q};
+const glabel=k=>{const n=mails(k).length;return n?`Add to Google and invite ${n}`:'Add to Google Calendar'};
+function ics(l){const tx=s=>s.replace(/[\\;,]/g,'\\$&'),now=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//My 168 hours//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',...l.flatMap(v=>['BEGIN:VEVENT','UID:'+v.k.replace(/\W/g,'-')+'-'+S.wk+'@my168hours','DTSTAMP:'+now,'DTSTART:'+stamp(v.days[0],v.a),'DTEND:'+stamp(v.days[0],v.z),'RRULE:'+rule(v),'SUMMARY:'+tx(v.t),'END:VEVENT']),'END:VCALENDAR',''].join('\r\n')}
+const dayset=l=>l.length===7?'Every day':l.join()==='0,1,2,3,4'?'Weekdays':l.map(d=>D[d]).join(', ');
+function drawCal(){
+ const L=items(),n=L.filter(v=>S.cal[v.k]).length;
+ $('r0').setAttribute('aria-pressed',!S.rep);$('r1').setAttribute('aria-pressed',!!S.rep);
+ $('cw').textContent=(S.rep?'Repeats weekly from ':'Only the week of ')+dm(day(0))+'. Change the start date under Print.';
+ $('cal').innerHTML=L.map((v,i)=>{const on=!!S.cal[v.k];return`<div class="ev" style="padding-left:0"><button data-k="${esc(v.k)}" role="checkbox" aria-checked="${on}"><i>${on?'✓':''}</i><span><b>${esc(v.t)}</b><small>${dayset(v.days)}, ${fmt(v.a)} to ${fmt(v.z)}</small></span></button>`+(on?`<div><input type="email" multiple inputmode="email" autocapitalize="off" autocomplete="off" id="inv${i}" data-i="${esc(v.k)}" value="${esc(S.inv[v.k]||'')}" placeholder="Invite by email, commas between" aria-label="Invite to ${esc(v.t)}"><a target="_blank" rel="noopener" href="${esc(glink(v))}">${glabel(v.k)}</a></div>`:'')+'</div>'}).join('')||'<p style="padding:14px 0;margin:0">Nothing planned yet. Fill some hours under Plan first.</p>';
+ $('ics').textContent=n?`Save ${n} as calendar file`:'Save calendar file';$('ics').disabled=!n;$('ics').style.opacity=n?1:.5;
+ $('all').textContent=n&&n===L.length?'Untick all':'Tick all';$('all').hidden=!L.length}
+const hr=n=>n+(n===1?' hour':' hours');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mark=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
+
+function draw(){
+ const r=[tally(0),tally(1)],me=r[S.mode],t=S.t,H=hours();
+ $('big').textContent=me.free;
+ $('m0').setAttribute('aria-pressed',!S.mode);$('m1').setAttribute('aria-pressed',!!S.mode);
+ const f=r[0].free-r[1].free,w=r[0].work-r[1].work;
+ $('say').textContent=S.mode?(f||w?`That's ${hr(f)} less than the same week without kids`+(w?`, plus ${hr(w)} taken out of work.`:'.'):'With the kids covered by others, your week matches one without kids.')
+  :`${Math.round((168-me.free)/1.68)}% of the week goes to sleep and work. ${Math.round(me.free/1.68)}% is left.`;
+ $('bars').innerHTML=r.map((x,i)=>`<div><b>${i?'Parent':'No kids'}</b><div class="bar">`+[['sleep','Sleep'],['work','Work'],['kid','Kids'],['free','Yours']].filter(([k])=>x[k]).map(([k,n])=>`<div class="${{work:'scrib',kid:'kid',free:'you'}[k]||''}" style="width:${x[k]/1.68}%"><span>${x[k]>9?n+'<br>':''}${x[k]}</span></div>`).join('')+'</div></div>').join('');
+
+ $('kids').hidden=!S.mode;
+ const ch={me:0,tog:0,oth:0,sup:0};
+ for(const h of H)if(win(h))for(let d=0;d<7;d++)ch[S[win(h)][d]]++;
+ $('cb').innerHTML=C.map(([k,n])=>`<button data-c="${k}" aria-pressed="${S.cb===k}"><i class="${k}"></i>${n} <small>${ch[k]}h</small></button>`).join('');
+ const rng=(a,b)=>`${a%12||12}–${fmt(b)}`;
+ $('cov').innerHTML='<span></span>'+D.map(d=>`<b>${d}</b>`).join('')+[['am',t.a0,t.a1],['pm',t.p0,t.p1]].filter(x=>x[2]>x[1]).map(([k,a,b])=>`<button data-all="${k}" aria-label="Set ${rng(a,b)} all week">${rng(a,b)}</button>`+S[k].map((v,d)=>{const c=C.find(x=>x[0]===v);return`<button class="${v}" data-w="${k}" data-d="${d}" aria-label="${D[d]} ${rng(a,b)}, ${c[1]}">${c[2]}</button>`}).join('')).join('');
+
+ const n={};let used=0,g='<span></span>'+D.map(d=>`<b>${d}</b>`).join('');
+ for(const h of H){g+=`<button class="h" data-h="${h}" aria-label="Fill ${fmt(h)} all week">${fmt(h)}</button>`;
+  for(let d=0;d<7;d++){const k=kind(d,h),id=d+'-'+h;
+   if(k==='work')g+='<div class="w scrib" role="img" aria-label="Work"></div>';
+   else if(k==='kid'){const c=S[win(h)][d];g+=`<div class="k ${c}">${c==='tog'?'Both':'Kids'}</div>`}
+   else{const a=acts().find(x=>x[0]===S.plan[id]);if(a){n[a[0]]=(n[a[0]]||0)+1;if(k==='free')used++}
+    g+=`<button data-id="${id}" class="${a?'p ':''}${k==='lunch'?'lunch ':''}${S.mode&&win(h)?'back':''}"${a?` style="background:${a[3]}"`:''} aria-label="${D[d]} ${fmt(h)}, ${a?esc(a[1]):k}">${a?esc(a[2]):''}</button>`}}}
+ $('g').innerHTML=g+`<div class="sleep">Sleep ${fmt(t.bed)} to ${fmt(t.wake)}, ${hr(24-t.bed+t.wake)} a night</div>`;
+ const sx=$('ab').scrollLeft;$('ab').innerHTML=acts().map(([k,l,,c])=>`<button data-a="${k}" aria-pressed="${S.ab===k}"><i style="background:${c}"></i>${esc(l)} <small>${n[k]||0}h</small></button>`).join('');$('ab').scrollLeft=sx;
+ const mine=S.own.find(o=>o.id===S.ab);$('ox').hidden=!mine;if(mine)$('rm').textContent='Remove '+mine.n;
+ $('left').textContent=`${used} of ${me.free} planned, ${me.free-used} still open`;
+
+ const wd=S.days.filter(Boolean).length,sl=24-t.bed+t.wake;
+ $('lt').textContent=`An hour less sleep a night gives you 7 hours a week. An hour less work a day gives you ${wd}.`+(sl<7?` You're at ${hr(sl)} of sleep; adults are generally advised to get at least 7.`:'');
+ $('st').innerHTML=[['wake','Wake up'],['bed','Go to bed'],['ws','Start work'],['we','Finish work'],...(S.mode?[['a0','Kids morning from'],['a1','Kids morning to'],['p0','Kids evening from'],['p1','Kids evening to']]:[])].map(([k,l])=>`<div><span>${l}</span><button data-s="${k}" data-v="-1" aria-label="${l} earlier">−</button><output>${fmt(t[k])}</output><button data-s="${k}" data-v="1" aria-label="${l} later">+</button></div>`).join('');
+ $('wd').innerHTML=D.map((d,i)=>`<button data-day="${i}" aria-pressed="${!!S.days[i]}">${d}</button>`).join('');
+ if(!S.wk)S.wk=monday();$('wk').value=S.wk;const op=me.free-used;
+ $('ft').textContent=S.done?'Here is your page. Change anything in your week and it updates.':op?`${hr(op)} still open. You can finish now, and open hours print as blank boxes to write in.`:'Every free hour has a plan. Finish it to get your page.';
+ $('finish').hidden=!!S.done;$('pdf').hidden=$('edit').hidden=!S.done;$('sheet').innerHTML=S.done?svgSheet():'';
+ if(!S.mode&&S.tab==='kids')S.tab='week';document.body.dataset.tab=S.tab;document.querySelectorAll('#tabs button').forEach(b=>{b.setAttribute('aria-current',b.dataset.t===S.tab);b.hidden=b.dataset.t==='kids'&&!S.mode});
+ drawCal();if(document.activeElement!==$('nm'))$('nm').value=S.name||'';info();
+ $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;
+}
+const LIM={wake:[4,10],bed:[19,26],ws:[5,14],we:[12,22],a0:[4,11],a1:[5,12],p0:[13,20],p1:[14,22]};
+function paint(ids){const all=ids.every(i=>S.plan[i]===S.ab);ids.forEach(i=>{if(all)delete S.plan[i];else S.plan[i]=S.ab})}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.closest('form'))return;const x=b.dataset,was=[...b.parentNode.children].indexOf(b),par=b.parentNode.id;
+ if(b.id==='copy'){copy(b);return}
+ if(b.id==='pdf'){if(!window.jspdf)$('pm').textContent='The PDF tool has not loaded yet. Check your connection and try again.';else give(b,'pm','My week '+S.wk+'.pdf',pdf,'Your PDF is ready. Print it on A4, landscape.');return}
+ if(b.id==='ics'){const l=items().filter(v=>S.cal[v.k]);give(b,'cm','My week '+S.wk+'.ics',()=>new Blob([ics(l)],{type:'text/calendar'}),'Calendar file ready. Open it to add the events.');return}
+ if(b.id==='png'){give(b,'im','My week '+S.wk+'.png',()=>new Promise((ok,no)=>$('pic').toBlob(v=>v?ok(v):no(Error('image')),'image/png')),'Your image is ready.');return}
+ if(x.t){S.tab=x.t;save();draw();scrollTo(0,0);return}
+ $('cm').textContent=$('im').textContent='';
+ $('pm').textContent='';
+ if(b.id==='finish'||b.id==='edit'){S.done=b.id==='finish';save();draw();$(S.done?'pdf':'finish').focus({preventScroll:true});return}
+ if(b.id==='undo'){if(hist.length){const t=S.tab,nm=S.name;S=JSON.parse(hist.pop());S.tab=t;S.name=nm}}
+ else{
+  if(x.s){const v=S.t[x.s]+ +x.v,[lo,hi]=LIM[x.s],n={...S.t,[x.s]:v};if(v<lo||v>hi||n.ws>=n.we||n.a0>n.a1||n.p0>n.p1)return;mark();S.t=n}
+  else{mark();
+   if(b.id==='m0')S.mode=0;else if(b.id==='m1')S.mode=1;
+   else if(b.id==='r0')S.rep=0;else if(b.id==='r1')S.rep=1;
+   else if(b.id==='all'){const L=items(),on=L.every(v=>S.cal[v.k]);S.cal={};if(!on)L.forEach(v=>S.cal[v.k]=1)}
+   else if(x.k){if(S.cal[x.k])delete S.cal[x.k];else S.cal[x.k]=1}
+   else if(b.id==='rm'){const id=S.ab;S.own=S.own.filter(o=>o.id!==id);for(const k in S.plan)if(S.plan[k]===id)delete S.plan[k];S.ab='gym'}
+   else if(b.id==='clear')S.plan={};
+   else if(b.id==='reset')Object.assign(S,base());
+   else if(x.c)S.cb=x.c;else if(x.a)S.ab=x.a;
+   else if(x.all)S[x.all]=Array(7).fill(S.cb);
+   else if(x.w)S[x.w][x.d]=S.cb;
+   else if(x.day)S.days[x.day]=S.days[x.day]?0:1;
+   else if(x.id)paint([x.id]);
+   else if(x.h){const ids=D.map((_,d)=>d).filter(d=>kind(d,+x.h)==='free'||kind(d,+x.h)==='lunch').map(d=>d+'-'+x.h);if(ids.length)paint(ids)}
+  }}
+ save();draw();
+ if(x.k)[...document.querySelectorAll('[data-k]')].find(q=>q.dataset.k===x.k)?.focus({preventScroll:true});
+ else if(!b.isConnected&&par)$(par).children[was]?.focus({preventScroll:true});
+});
+$('of').addEventListener('submit',e=>{e.preventDefault();const n=$('own').value.trim();if(!n)return;mark();const id='o'+Date.now();S.own.push({id,n,c:OC[S.own.length%OC.length]});S.ab=id;$('own').value='';save();draw();$('ab').lastChild.scrollIntoView({block:'nearest',inline:'end'})});
+$('cal').addEventListener('input',e=>{const k=e.target.dataset.i;if(!k)return;S.inv[k]=e.target.value;save();const v=items().find(v=>v.k===k),a=e.target.nextElementSibling;a.href=glink(v);a.textContent=glabel(k)});
+$('nm').addEventListener('input',e=>{S.name=e.target.value;save();info()});
+$('wk').addEventListener('change',e=>{S.wk=monday(e.target.value);save();draw()});
+function copy(b){
+ const r=tally(S.mode),out=[`My week: ${r.sleep}h sleep, ${r.work}h work, ${S.mode?r.kid+'h kids, ':''}${r.free}h mine`,''];
+ D.forEach((d,i)=>{out.push(d);for(const h of hours()){const k=kind(i,h),a=acts().find(x=>x[0]===S.plan[i+'-'+h]),w=S.mode&&win(h),who=w&&C.find(c=>c[0]===S[w][i])[1];
+  if(k==='kid')out.push(`  ${fmt(h)} Kids (${who})`);
+  else{if(who)out.push(`  ${fmt(h)} Kids with ${who.toLowerCase()}`);if(k!=='work'&&a)out.push(`  ${fmt(h)} ${a[1]}`)}}});
+ const done=m=>{b.textContent=m;setTimeout(()=>b.textContent='Copy as text',1800)};
+ try{navigator.clipboard.writeText(out.join('\n')).then(()=>done('Copied'),()=>done('Copy was blocked'))}catch(e){done('Copy was blocked')}
+}
+const start=d=>{let s=d&&d.t?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ S=s&&s.t?{...fresh(),...s}:fresh();if(S.wk&&ymd(day(6))<ymd(new Date()))S.wk=monday();draw()};
+start();
+if(document.fonts)Promise.all(['700 40px "Barlow Condensed"','600 40px "Barlow Condensed"','500 40px Barlow'].map(f=>document.fonts.load(f))).then(info,()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
