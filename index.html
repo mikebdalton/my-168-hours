@@ -464,6 +464,12 @@ function fit(){
   const L=Math.min(left[id],/fam|fri/.test(id)?2:1),g=best(id,L)||(L>1&&best(id,1))||best(id,.5);
   if(!g){miss.push([id,left[id]]);left[id]=0;continue}
   const[d,i,n]=g;for(let j=0;j<n;j++)P[d+'-'+H[i+j]]=id;left[id]-=n/2;day[d]+=n/2;at[id+d]=(at[id+d]||0)+n/2}}
+// Adds what is typed as a new activity with 1 hour, or gives an hour to one with the same name.
+function addOwn(){const i=$('qo'),n=i&&i.value.trim();if(!n)return'';i.value='';
+ let id=using(()=>acts()).find(a=>a[1].toLowerCase()===n.toLowerCase())?.[0];
+ if(!id){id='o'+Date.now()+'x'+Q.own.length;Q.own.push({id,n,c:OC[Q.own.length%OC.length]})}
+ want[id]=Math.min(20,(want[id]||0)+1);return id}
+function addShow(){const id=addOwn();if(!id){$('qo').focus();return}qdraw();$('qo').focus({preventScroll:true});$('qb').querySelector(`[data-qw="${id}"]`).scrollIntoView({block:'center'})}
 function qdraw(move){
  const L=steps(),k=L[qi],n=L.length-2,t=Q.t;let h='';const T1=(a,b='')=>`<h2 id="qh" tabindex="-1">${a}</h2>${b?`<p>${b}</p>`:''}`;
  if(k==='hi')h=T1('Let’s find your free time','Answer a few quick questions and I’ll draft your week. It takes a minute or two, and your answers stay on this device.');
@@ -474,20 +480,24 @@ function qdraw(move){
  if(k==='when')h=T1('When do the kids need someone?','Think breakfast and school run, then dinner, bath and bed.')+qst([['a0','Morning from'],['a1','Morning to'],['p0','Evening from'],['p1','Evening to']]);
  if(k==='who')h=T1('Who has the kids?','You can fine-tune each day later under Kids.')+GRP.map(([w,ds,n],i)=>{const v=ds.every(d=>Q[w][d]===Q[w][ds[0]])?Q[w][ds[0]]:'';return`<h3>${n}</h3><div class="row">`+qbt('g'+i,C.map(c=>[c[0],c[1]]),v)+'</div>'}).join('');
  if(k==='want'){const free=using(()=>tally(S.mode).free),sum=Object.values(want).reduce((a,b)=>a+b,0);
-  h=T1('What do you want time for?','Hours across the whole week.')+`<p role="status"><b style="font-size:20px">${sum} of your ${free} free hours</b>${sum>free?'<br>That’s more than you have. I’ll fit in what I can.':''}</p><div class="st">`+using(()=>acts()).map(a=>`<div><span>${esc(a[1])}</span><button data-qw="${a[0]}" data-v="-1" aria-label="${esc(a[1])}, 1 hour less">−</button><output>${want[a[0]]||0}h</output><button data-qw="${a[0]}" data-v="1" aria-label="${esc(a[1])}, 1 hour more">+</button></div>`).join('')+'</div>'}
+  h=T1('What do you want time for?','Hours across the whole week.')+`<p role="status"><b style="font-size:20px">${sum} of your ${free} free hours</b>${sum>free?'<br>That’s more than you have. I’ll fit in what I can.':''}</p><div class="st">`+using(()=>acts()).map(a=>`<div><span>${esc(a[1])}</span><button data-qw="${a[0]}" data-v="-1" aria-label="${esc(a[1])}, 1 hour less">−</button><output>${want[a[0]]||0}h</output><button data-qw="${a[0]}" data-v="1" aria-label="${esc(a[1])}, 1 hour more">+</button></div>`).join('')+'</div><h3><label for="qo">Something else?</label></h3><div class="row" style="flex-wrap:nowrap"><input id="qo" maxlength="18" autocomplete="off" enterkeyhint="done" placeholder="Swimming, study, date night"><button id="qa" style="flex:none">Add 1 hour</button></div>'}
  if(k==='best')h=T1('When do you like to exercise?')+'<div class="big">'+qbt('pref',[['am','Morning'],['noon','Lunchtime'],['pm','Evening'],['any','I don’t mind']],pref)+'</div>';
  if(k==='end'){const[free,I,open]=using(()=>{fit();return[tally(S.mode).free,items().filter(v=>!/^(k-|com)/.test(v.k)),stats().open]}),nm=i=>using(()=>acts()).find(a=>a[0]===i)[1];
   h=T1('Here’s your week')+`<div class="hero"><span class="n">${Math.round(free/1.68)}%</span><p style="margin:0;font-size:19px">of your week is free: ${hr(free)}. This plan leaves ${hr(open)} open.</p></div>`+(miss.length?`<p style="margin:14px 0 0"><b>Didn’t fit:</b> ${miss.map(([i,n])=>hr(n)+' of '+esc(nm(i))).join(', ')}. Go back to change your hours, or tweak it later.</p>`:'')+'<ul>'+I.map(v=>`<li><b>${esc(v.t)}</b>${dayset(v.days)}, ${fmt(v.a)} to ${fmt(v.z)}</li>`).join('')+'</ul>'+(first?'':'<p class="note">This replaces your current week. Undo under Plan brings it back.</p>')}
+ const typed=!move&&$('qo')?$('qo').value:'';
  const f=$('qb').contains(document.activeElement)?[...$('qb').querySelectorAll('button')].indexOf(document.activeElement):-1;
- $('qb').innerHTML=h;$('qc').textContent=k==='hi'||k==='end'?'':`Question ${qi} of ${n}`;$('qp').firstChild.style.width=100*qi/(L.length-1)+'%';
+ $('qb').innerHTML=h;if($('qo'))$('qo').value=typed;$('qc').textContent=k==='hi'||k==='end'?'':`Question ${qi} of ${n}`;$('qp').firstChild.style.width=100*qi/(L.length-1)+'%';
  $('qk').hidden=qi<=(first?0:1);$('qx').textContent=first?'Skip, show a sample':'Cancel';$('qn').textContent=k==='hi'?'Start':k==='end'?'Use this week':k==='best'?'Build my week':'Next';
  if(move){$('qb').scrollTop=0;$('qh').focus({preventScroll:true})}else $('qb').querySelectorAll('button')[f]?.focus({preventScroll:true})}
+$('qz').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qo'&&!e.isComposing){e.preventDefault();addShow()}});
 $('qz').addEventListener('cancel',()=>save());
 $('qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset,v=x.v;
  if(b.id==='qx'){save();$('qz').close();return}
+ if(b.id==='qa'){addShow();return}
+ if(b.id==='qk'||b.id==='qn')addOwn();
  if(b.id==='qk'){qi--;qdraw(1);return}
  if(b.id==='qn'){if(steps()[qi]!=='end'){qi++;qdraw(1);return}
-  mark();S=Q;S.tab='week';S.done=false;save();$('qz').close();draw();scrollTo(0,0);return}
+  Q.own=Q.own.filter(o=>want[o.id]||S.own.some(x=>x.id===o.id));mark();S=Q;S.tab='week';S.done=false;save();$('qz').close();draw();scrollTo(0,0);return}
  if(x.qs){const n=shift(Q.t,x.qs,+v);if(!n)return;Q.t=n}
  else if(x.qw)want[x.qw]=Math.max(0,Math.min(20,(want[x.qw]||0)+ +v));
  else if(x.q==='mode')Q.mode=+v;else if(x.q==='com')Q.t.com=+v;else if(x.q==='pref')pref=v;
