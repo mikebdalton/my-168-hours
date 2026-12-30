@@ -52,9 +52,13 @@ input:focus-visible{outline:3px solid var(--kid);outline-offset:1px}
 .bar .kid{background:var(--kid);color:#1a1440}.bar .you{background:var(--hi);color:#1c2680}
 .bar .kid span,.bar .you span{background:none}
 #say{font-size:18px;margin:0}
+.hero{background:var(--hi);color:#1c2680;border-radius:14px;padding:14px 18px 16px}
+.hero h1{display:flex;align-items:center;gap:14px;font-size:clamp(30px,9vw,46px);line-height:1}
+#big{font-size:clamp(92px,31vw,150px);line-height:.9;letter-spacing:-.02em;flex:none}
+#hs{font-size:18px;line-height:1.35;font-weight:500;margin:8px 0 0}
 </style>
 <header data-v="week">
-<h1><span id="big">32</span> hours are yours</h1>
+<div class="hero"><h1><span id="big">19%</span> <span>of your week is free</span></h1><p id="hs"></p></div>
 <div class="mode" role="group" aria-label="Household"><button id="m0">No kids</button><button id="m1">Parent</button></div>
 <p id="say" aria-live="polite"></p>
 <div class="bars" id="bars"></div>
@@ -339,11 +343,12 @@ function roll(){if(!S.wk||ymd(day(6))>=ymd(new Date()))return false;S.wk=monday(
 
 function draw(){
  const r=[tally(0),tally(1)],me=r[S.mode],t=S.t,H=hours();
- $('big').textContent=me.free;
+ $('big').textContent=Math.round(me.free/1.68)+'%';const op0=stats().open;
+ $('hs').textContent=`${me.free} of 168 hours. `+(op0===me.free?'None planned yet.':op0?`${hr(op0)} (${pc(op0)}) still open after your plans.`:'Every one has a plan.');
  $('m0').setAttribute('aria-pressed',!S.mode);$('m1').setAttribute('aria-pressed',!!S.mode);
  const f=r[0].free-r[1].free,w=r[0].work-r[1].work;
  $('say').textContent=S.mode?(f||w?`That's ${hr(f)} less than the same week without kids`+(w?`, plus ${hr(w)} taken out of work.`:'.'):'With the kids covered by others, your week matches one without kids.')
-  :`${Math.round((168-me.free)/1.68)}% of the week goes to sleep and work. ${Math.round(me.free/1.68)}% is left.`;
+  :`${Math.round((168-me.free)/1.68)}% of the week goes to sleep and work.`;
  $('bars').innerHTML=r.map((x,i)=>`<div><b>${i?'Parent':'No kids'}</b><div class="bar">`+[['sleep','Sleep'],['work','Work'],['kid','Kids'],['free','Yours']].filter(([k])=>x[k]).map(([k,n])=>`<div class="${{work:'scrib',kid:'kid',free:'you'}[k]||''}" style="width:${x[k]/1.68}%"><span>${x[k]>9?n+'<br>':''}${x[k]}</span></div>`).join('')+'</div></div>').join('');
 
  $('kids').hidden=!S.mode;
@@ -427,7 +432,7 @@ function copy(b){
  try{navigator.clipboard.writeText(out.join('\n')).then(()=>done('Copied'),()=>done('Copy was blocked'))}catch(e){done('Copy was blocked')}
 }
 const start=d=>{let s=d&&d.t?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- S=s&&s.t?{...fresh(),...s}:fresh();roll();draw()};
+ S=s&&s.t?{...fresh(),...s}:fresh();S.tab='week';roll();draw()};
 start();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roll())draw()});
 if(document.fonts)Promise.all(['700 40px "Barlow Condensed"','600 40px "Barlow Condensed"','500 40px Barlow'].map(f=>document.fonts.load(f))).then(info,()=>{});
