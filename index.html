@@ -93,6 +93,7 @@ input:focus-visible{outline:3px solid var(--kid);outline-offset:1px}
 #g .p{color:#141a4a;border-color:transparent}
 .sleep{grid-column:1/-1;background:var(--ink);color:var(--bg);border-radius:5px;padding:7px 12px;font:600 17px "Barlow Condensed",sans-serif}
 #left{font-size:18px;font-weight:600;margin:14px 0 0}
+#dn:focus{outline:none}
 </style>
 <section data-v="plan">
 <h2>Plan your hours</h2>
@@ -101,6 +102,8 @@ input:focus-visible{outline:3px solid var(--kid);outline-offset:1px}
 <p id="left" aria-live="polite"></p>
 <div id="g"></div>
 <div class="row"><button id="undo">Undo</button><button id="clear">Clear plan</button><button id="copy">Copy as text</button></div>
+<div class="row" style="margin-top:16px"><button id="sd"></button><button id="ld">Go back to default week</button></div>
+<p id="dn" class="note" role="status" tabindex="-1" style="margin-top:8px"></p>
 <form id="of" style="margin-top:16px"><label for="own">Add your own activity</label><div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="own" maxlength="18" autocomplete="off" placeholder="Swimming, study, date night"><button style="flex:none">Add</button></div></form>
 <p id="ox" class="note" style="margin-top:8px" hidden><button id="rm"></button></p>
 <p class="note" style="margin-top:12px">Scribble is work. Dashed 12pm cells are lunch, inside work hours but good for fitness or networking. It opens with a sample plan.</p>
@@ -325,6 +328,15 @@ const hr=n=>n+(n===1?' hour':' hours');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const mark=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
 
+// The default week: times, work days, who has the kids, activities and plan.
+const DEF=['mode','t','days','am','pm','plan','own'];
+const pick=o=>JSON.parse(JSON.stringify(Object.fromEntries(DEF.map(k=>[k,o[k]]))));
+const same=(a,b)=>{const f=o=>JSON.stringify(DEF.map(k=>k==='plan'?Object.entries(o.plan).sort((x,y)=>x[0]<y[0]?-1:1):o[k]));return f(a)===f(b)};
+function useDef(){const d=pick(S.def);d.own=d.own.concat(S.own.filter(o=>!d.own.some(x=>x.id===o.id)));Object.assign(S,d);if(!acts().some(a=>a[0]===S.ab))S.ab='gym'}
+const isDef=()=>{const d=pick(S.def);d.own=S.own;return S.def.own.every(o=>S.own.some(x=>x.id===o.id))&&same(S,d)};
+// Once the planned week has passed, move to the next one and start it from the default.
+function roll(){if(!S.wk||ymd(day(6))>=ymd(new Date()))return false;S.wk=monday();if(S.def){useDef();S.done=false;hist=[]}save();return true}
+
 function draw(){
  const r=[tally(0),tally(1)],me=r[S.mode],t=S.t,H=hours();
  $('big').textContent=me.free;
@@ -362,6 +374,9 @@ function draw(){
  $('finish').hidden=!!S.done;$('pdf').hidden=$('edit').hidden=!S.done;$('sheet').innerHTML=S.done?svgSheet():'';
  if(!S.mode&&S.tab==='kids')S.tab='week';document.body.dataset.tab=S.tab;document.querySelectorAll('#tabs button').forEach(b=>{b.setAttribute('aria-current',b.dataset.t===S.tab);b.hidden=b.dataset.t==='kids'&&!S.mode});
  drawCal();if(document.activeElement!==$('nm'))$('nm').value=S.name||'';info();
+ const isd=S.def&&isDef();
+ $('sd').hidden=!!isd;$('sd').textContent=S.def?'Update default week':'Save as default week';$('ld').hidden=!S.def||isd;
+ $('dn').textContent=!S.def?'Save this as your default and every new week starts from it.':isd?'This is your default week. Every new week starts from it.':'You have changed this week. Your default is still saved, and new weeks start from it.';
  $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;
 }
 const LIM={wake:[4,10],bed:[19,26],ws:[5,14],we:[12,22],a0:[4,11],a1:[5,12],p0:[13,20],p1:[14,22]};
@@ -375,8 +390,9 @@ document.addEventListener('click',e=>{
  if(x.t){S.tab=x.t;save();draw();scrollTo(0,0);return}
  $('cm').textContent=$('im').textContent='';
  $('pm').textContent='';
+ if(b.id==='sd'||b.id==='ld'){if(b.id==='sd')S.def=pick(S);else{mark();useDef()}save();draw();$('dn').focus({preventScroll:true});return}
  if(b.id==='finish'||b.id==='edit'){S.done=b.id==='finish';save();draw();$(S.done?'pdf':'finish').focus({preventScroll:true});return}
- if(b.id==='undo'){if(hist.length){const t=S.tab,nm=S.name;S=JSON.parse(hist.pop());S.tab=t;S.name=nm}}
+ if(b.id==='undo'){if(hist.length){const t=S.tab,nm=S.name,df=S.def;S=JSON.parse(hist.pop());S.tab=t;S.name=nm;S.def=df}}
  else{
   if(x.s){const v=S.t[x.s]+ +x.v,[lo,hi]=LIM[x.s],n={...S.t,[x.s]:v};if(v<lo||v>hi||n.ws>=n.we||n.a0>n.a1||n.p0>n.p1)return;mark();S.t=n}
   else{mark();
@@ -411,8 +427,9 @@ function copy(b){
  try{navigator.clipboard.writeText(out.join('\n')).then(()=>done('Copied'),()=>done('Copy was blocked'))}catch(e){done('Copy was blocked')}
 }
 const start=d=>{let s=d&&d.t?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- S=s&&s.t?{...fresh(),...s}:fresh();if(S.wk&&ymd(day(6))<ymd(new Date()))S.wk=monday();draw()};
+ S=s&&s.t?{...fresh(),...s}:fresh();roll();draw()};
 start();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roll())draw()});
 if(document.fonts)Promise.all(['700 40px "Barlow Condensed"','600 40px "Barlow Condensed"','500 40px Barlow'].map(f=>document.fonts.load(f))).then(info,()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
